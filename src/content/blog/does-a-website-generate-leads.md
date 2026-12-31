@@ -7,7 +7,7 @@ cluster: 6
 keyword: "does a website generate leads"
 postType: supporting
 related:
-  - how-a-website-actually-gets-you-customers-not-just-compliments
+  - how-to-get-more-customers-online
 faqs:
   - q: "How long does it take for a new website to start generating leads?"
     a: "Usually a couple of months before you see a steady trickle, longer in competitive markets. Search engines take time to index and rank new pages. You can speed it up by getting your Google Business Profile fully set up and collecting reviews from day one — that often produces calls before the website itself ranks."
@@ -38,7 +38,7 @@ I've looked at hundreds of small business sites. The ones that produce calls alm
 
 **It gives people a reason to trust you.** Photos of your actual work, not stock images of someone else's kitchen. Reviews. A real address or at least a real service area. A face. People hire people.
 
-We went deeper into this in [How to Get More Customers Online: A Local Owner's Guide](/blog/how-a-website-actually-gets-you-customers-not-just-compliments/) — worth a read if you want the full picture.
+We went deeper into this in [How to Get More Customers Online With a Website](/blog/how-to-get-more-customers-online/) — worth a read if you want the full picture.
 
 ## Why most small business sites don't generate anything
 

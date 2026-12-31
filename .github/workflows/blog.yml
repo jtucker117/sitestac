@@ -36,6 +36,12 @@ jobs:
 
       - run: npm run blog:generate
 
+      # A post that cannot build must never land on main. The Sept 11 Sugar Land
+      # draft committed a form-feed in YAML, and every deploy after that failed
+      # while this job kept committing. Build first; skip the push on failure.
+      - name: Validate site build
+        run: npm run build
+
       - name: Commit new posts
         id: commit
         run: |
