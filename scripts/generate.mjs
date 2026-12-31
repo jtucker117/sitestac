@@ -106,34 +106,68 @@ function buildPrompt(post, cluster, location, related, siblingCityPosts) {
   return lines.join("\n");
 }
 
+// Form-feed and other C0/C1 controls have already broken the Astro build once
+// (js-yaml rejects them inside quoted frontmatter). Strip or replace them
+// before anything is written to disk.
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+
+function sanitizeText(value, { multiline = false } = {}) {
+  let text = String(value ?? "");
+  // Form feed showed up where an em dash was meant; keep the house dash.
+  text = text.replace(/\u000C/g, " — ");
+  text = text.replace(CONTROL_CHARS, "");
+  if (multiline) {
+    return text.replace(/[ \t]+\n/g, "\n").trim();
+  }
+  return text.replace(/\s+/g, " ").trim();
+}
+
+// JSON.stringify emits a YAML-safe double-quoted scalar: quotes, backslashes,
+// and remaining escapes are handled, unlike a naive `"` -> `\"` replace.
+function yamlQuote(value) {
+  return JSON.stringify(sanitizeText(value));
+}
+
+function sanitizeDraft(draft) {
+  return {
+    title: sanitizeText(draft.title),
+    description: sanitizeText(draft.description),
+    body: sanitizeText(draft.body, { multiline: true }),
+    faqs: (draft.faqs ?? []).map((f) => ({
+      q: sanitizeText(f.q),
+      a: sanitizeText(f.a),
+    })),
+  };
+}
+
 function toMarkdown(post, draft, location, related) {
-  const esc = (s) => String(s).replace(/"/g, '\\"');
+  const clean = sanitizeDraft(draft);
   const frontmatter = [
     "---",
-    `title: "${esc(draft.title)}"`,
-    `description: "${esc(draft.description)}"`,
+    `title: ${yamlQuote(clean.title)}`,
+    `description: ${yamlQuote(clean.description)}`,
     `date: ${today}`,
     `draft: false`,
     `cluster: ${post.cluster_id}`,
-    `keyword: "${esc(post.keyword_targeted)}"`,
+    `keyword: ${yamlQuote(post.keyword_targeted)}`,
     `postType: ${post.post_type}`,
   ];
 
   if (location) {
-    frontmatter.push(`location: "${esc(`${location.city}, ${location.state_abbr}`)}"`);
+    frontmatter.push(`location: ${yamlQuote(`${location.city}, ${location.state_abbr}`)}`);
   }
   if (related.length) {
     frontmatter.push("related:");
     related.forEach((r) => frontmatter.push(`  - ${r.slug}`));
   }
   frontmatter.push("faqs:");
-  draft.faqs.forEach((f) => {
-    frontmatter.push(`  - q: "${esc(f.q)}"`);
-    frontmatter.push(`    a: "${esc(f.a)}"`);
+  clean.faqs.forEach((f) => {
+    frontmatter.push(`  - q: ${yamlQuote(f.q)}`);
+    frontmatter.push(`    a: ${yamlQuote(f.a)}`);
   });
   frontmatter.push("---", "");
 
-  return frontmatter.join("\n") + draft.body.trim() + "\n";
+  return frontmatter.join("\n") + clean.body + "\n";
 }
 
 // --- load what's due -------------------------------------------------------
@@ -188,7 +222,9 @@ for (const post of queue) {
       : [];
 
   // Internal links: the cluster pillar plus two others from the same cluster.
-  const pool = siblings ?? [];
+  // Skip ledger rows whose markdown is gone (a retired duplicate, for example)
+  // so a new post never links at a slug the site no longer publishes.
+  const pool = (siblings ?? []).filter((s) => existsSync(join(BLOG_DIR, `${s.slug}.md`)));
   const related = [
     ...pool.filter((s) => s.post_type === "pillar"),
     ...pool.filter((s) => s.post_type !== "pillar"),
